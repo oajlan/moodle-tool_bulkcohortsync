@@ -24,8 +24,6 @@
 
 namespace tool_bulkcohortsync\output;
 
-defined('MOODLE_INTERNAL') || die();
-
 use core_text;
 use moodle_url;
 use renderable;
@@ -41,7 +39,6 @@ use tool_bulkcohortsync\form\bulk_resources_form;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class bulk_resources_page implements renderable, templatable {
-
     /** @var int Selected category ID. */
     protected $catid;
 

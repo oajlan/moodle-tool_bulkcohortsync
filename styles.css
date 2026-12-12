@@ -73,6 +73,7 @@
 }
 
 .tool-bulkcohortsync-container .item-info {
+    display: block;
     flex-grow: 1;
 }
 

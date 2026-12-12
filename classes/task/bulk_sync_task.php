@@ -35,7 +35,6 @@ use tool_bulkcohortsync\helper;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class bulk_sync_task extends adhoc_task {
-
     /**
      * Execute the bulk cohort sync task.
      */

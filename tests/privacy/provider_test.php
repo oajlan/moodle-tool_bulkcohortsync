@@ -28,7 +28,6 @@ use core_privacy\local\metadata\null_provider;
  * @covers     \tool_bulkcohortsync\privacy\provider
  */
 final class provider_test extends \core_privacy\tests\provider_testcase {
-
     /**
      * Test that the plugin implements null_provider and returns its privacy metadata reason.
      */

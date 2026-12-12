@@ -43,7 +43,6 @@ require_once($CFG->dirroot . '/enrol/cohort/lib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class helper {
-
     /** @var int Threshold of course-cohort pairs above which web requests queue an ad hoc task. */
     public const ASYNC_SYNC_THRESHOLD = 50;
 
@@ -191,7 +190,7 @@ class helper {
         } else {
             $roleids = get_roles_for_contextlevels(CONTEXT_COURSE);
             if (!empty($roleids)) {
-                list($insql, $params) = $DB->get_in_or_equal($roleids);
+                [$insql, $params] = $DB->get_in_or_equal($roleids);
                 $rolerecords = $DB->get_records_select('role', "id $insql", $params, 'sortorder ASC');
                 $assignableroles = role_fix_names($rolerecords, null, ROLENAME_BOTH, true);
             }
@@ -258,7 +257,7 @@ class helper {
 
         // Check if cohort is available to this course's context.
         $availablecohorts = cohort_get_available_cohorts($coursecontext, 0, 0, 0);
-        $availablecohortids = array_map(function($c) {
+        $availablecohortids = array_map(function ($c) {
             return (int) $c->id;
         }, $availablecohorts);
 

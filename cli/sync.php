@@ -40,7 +40,7 @@ $shortparams = [
     'h' => 'help',
 ];
 
-list($options, $unrecognized) = cli_get_params($longparams, $shortparams);
+[$options, $unrecognized] = cli_get_params($longparams, $shortparams);
 
 if ($unrecognized) {
     $unrecognized = implode("\n  ", $unrecognized);

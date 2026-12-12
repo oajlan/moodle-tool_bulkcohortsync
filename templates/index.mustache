@@ -47,8 +47,12 @@
         "haslogs": false,
         "logs": [],
         "categories": [],
-        "cohorts": [],
-        "roles": []
+        "cohorts": [
+            {"id": 1, "name": "Cohort 2026", "idnumber": "C2026", "searchname": "cohort 2026 c2026"}
+        ],
+        "roles": [
+            {"id": 5, "name": "Student (student)", "selected": true}
+        ]
     }
 }}
 <div class="tool-bulkcohortsync-container container-fluid mt-3">
@@ -124,10 +128,10 @@
                         {{#cohorts}}
                             <label class="item-row cohort-item" data-name="{{searchname}}">
                                 <input type="checkbox" name="cohorts[]" value="{{id}}" class="cohort-checkbox">
-                                <div class="item-info">
+                                <span class="item-info">
                                     <strong>{{name}}</strong><br>
                                     <small class="text-muted">{{#str}}idnumber{{/str}}: {{idnumber}}</small>
-                                </div>
+                                </span>
                             </label>
                         {{/cohorts}}
                     </div>

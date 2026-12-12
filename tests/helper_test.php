@@ -26,7 +26,6 @@ namespace tool_bulkcohortsync;
  * @covers     \tool_bulkcohortsync\helper
  */
 final class helper_test extends \advanced_testcase {
-
     /**
      * Setup before each test.
      */
@@ -211,6 +210,8 @@ final class helper_test extends \advanced_testcase {
         $this->assertEquals('success', $logs[1]['type']);
 
         $this->assertTrue($DB->record_exists('resource', ['course' => $course->id, 'name' => 'Week 1 Material']));
-        $this->assertTrue($DB->record_exists('url', ['course' => $course->id, 'externalurl' => 'https://example.com/slides']));
+        $urlrecord = $DB->get_record('url', ['course' => $course->id], '*', MUST_EXIST);
+        $this->assertEquals('https://example.com/slides', $urlrecord->externalurl);
+        $this->assertEquals('Week 1 Material (Link)', $urlrecord->name);
     }
 }
