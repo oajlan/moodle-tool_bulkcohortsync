@@ -1,0 +1,1 @@
+Sample syllabus document for automated Behat upload testing in tool_bulkcohortsync.
