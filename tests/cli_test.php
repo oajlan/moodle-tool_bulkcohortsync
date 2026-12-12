@@ -142,7 +142,9 @@ final class cli_test extends \advanced_testcase {
         ]);
         $this->assertSame(1, $nocourses['exitcode']);
         $this->assertSame('Error: No valid courses resolved.', $nocourses['fatal']);
-        $this->assertCount(1, $nocourses['warnings']);
+        $this->assertCount(2, $nocourses['warnings']);
+        $this->assertStringContainsString('UNKNOWN_COURSE', $nocourses['warnings'][0]);
+        $this->assertStringContainsString('UNKNOWN_COHORT', $nocourses['warnings'][1]);
 
         $nocohorts = cli_runner::run([
             'courses' => $course->shortname,

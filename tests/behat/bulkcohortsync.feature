@@ -28,8 +28,9 @@ Feature: Bulk cohort synchronisation and bulk course materials upload
   Scenario: Bulk sync cohorts to selected courses via interactive web interface
     Given I should see "Sync Term"
     And I should see "Batch 2026"
-    When I click on "//div[contains(concat(' ', normalize-space(@class), ' '), ' cat-header ')][contains(., 'Sync Term')]" "xpath_element"
-    And I click on "//*[contains(concat(' ', normalize-space(@class), ' '), ' course-item ')][contains(., 'CS101')]//input[@type='checkbox']" "xpath_element"
+    When I click on "//div[contains(concat(' ', normalize-space(@class), ' '), ' cat-header ')][contains(., 'Sync Term')]/*[not(contains(concat(' ', normalize-space(@class), ' '), ' cat-select-link '))][1]" "xpath_element"
+    Then I should see "Computer Science"
+    When I click on "//*[contains(concat(' ', normalize-space(@class), ' '), ' course-item ')][contains(., 'CS101')]//input[@type='checkbox']" "xpath_element"
     And I click on "//*[contains(concat(' ', normalize-space(@class), ' '), ' cohort-item ')][contains(., 'B2026')]//input[@type='checkbox']" "xpath_element"
     Then I should see "1" in the "#courses-counter" "css_element"
     And I should see "1" in the "#cohorts-counter" "css_element"
