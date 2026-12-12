@@ -27,18 +27,18 @@ define('CLI_SCRIPT', true);
 
 require(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
-require_once($CFG->dirroot . '/enrol/cohort/lib.php');
 
-$longparams = array(
+$longparams = [
     'help' => false,
     'courses' => '',
     'cohorts' => '',
     'role' => 'student',
-);
+    'user' => '',
+];
 
-$shortparams = array(
+$shortparams = [
     'h' => 'help',
-);
+];
 
 list($options, $unrecognized) = cli_get_params($longparams, $shortparams);
 
@@ -51,10 +51,11 @@ if ($options['help'] || empty($options['courses']) || empty($options['cohorts'])
     $help = "Bulk Cohort Sync CLI Tool
 
 Options:
--h, --help            Print out this help
+-h, --help            Print out this help.
 --courses=C1,C2...    Comma-separated list of course shortnames or course IDs.
 --cohorts=CO1,CO2...  Comma-separated list of cohort idnumbers, names, or IDs.
---role=student        Role shortname (default: student).
+--role=student        Role shortname to assign (default: student).
+--user=USERNAME       Optional username to execute capability checks as (default: primary site admin).
 
 Example:
 php admin/tool/bulkcohortsync/cli/sync.php --courses=CS_2026,CS_AI_101 --cohorts=32-27,32-28
@@ -63,79 +64,87 @@ php admin/tool/bulkcohortsync/cli/sync.php --courses=CS_2026,CS_AI_101 --cohorts
     exit(0);
 }
 
-// Resolve role
+// Establish an authenticated CLI user context before capability and cohort availability checks.
+if (!empty($options['user'])) {
+    $cliuser = $DB->get_record('user', [
+        'username' => trim($options['user']),
+        'deleted' => 0,
+        'suspended' => 0,
+    ]);
+    if (!$cliuser) {
+        cli_error("Error: Active user '{$options['user']}' not found.");
+    }
+} else {
+    $cliuser = get_admin();
+    if (!$cliuser) {
+        cli_error('Error: Could not locate a site administrator account.');
+    }
+}
+
+\core\session\manager::init_empty_session();
+\core\session\manager::set_user($cliuser);
+
+// Resolve role.
 $roleshortname = $options['role'];
-$role = $DB->get_record('role', array('shortname' => $roleshortname));
+$role = $DB->get_record('role', ['shortname' => $roleshortname]);
 if (!$role) {
     cli_error("Error: Role '$roleshortname' not found.");
 }
 
-// Resolve courses
-$courses_input = explode(',', $options['courses']);
-$courses = array();
-foreach ($courses_input as $ci) {
+// Resolve courses.
+$coursesinput = explode(',', $options['courses']);
+$courseids = [];
+foreach ($coursesinput as $ci) {
     $ci = trim($ci);
-    if (empty($ci)) continue;
-    $c = is_numeric($ci) ? $DB->get_record('course', array('id' => $ci)) : $DB->get_record('course', array('shortname' => $ci));
+    if (empty($ci)) {
+        continue;
+    }
+    $c = is_numeric($ci) ? $DB->get_record('course', ['id' => (int) $ci]) : $DB->get_record('course', ['shortname' => $ci]);
     if ($c) {
-        $courses[] = $c;
+        $courseids[] = (int) $c->id;
     } else {
         cli_writeln("Warning: Course '$ci' not found. Skipping.");
     }
 }
 
-// Resolve cohorts
-$cohorts_input = explode(',', $options['cohorts']);
-$cohorts = array();
-foreach ($cohorts_input as $ch) {
+// Resolve cohorts.
+$cohortsinput = explode(',', $options['cohorts']);
+$cohortids = [];
+foreach ($cohortsinput as $ch) {
     $ch = trim($ch);
-    if (empty($ch)) continue;
+    if (empty($ch)) {
+        continue;
+    }
     if (is_numeric($ch)) {
-        $cohort = $DB->get_record('cohort', array('id' => $ch));
+        $cohort = $DB->get_record('cohort', ['id' => (int) $ch]);
     } else {
-        $cohort = $DB->get_record('cohort', array('idnumber' => $ch));
+        $cohort = $DB->get_record('cohort', ['idnumber' => $ch]);
         if (!$cohort) {
-            $cohort = $DB->get_record('cohort', array('name' => $ch));
+            $cohort = $DB->get_record('cohort', ['name' => $ch]);
         }
     }
     if ($cohort) {
-        $cohorts[] = $cohort;
+        $cohortids[] = (int) $cohort->id;
     } else {
         cli_writeln("Warning: Cohort '$ch' not found. Skipping.");
     }
 }
 
-if (empty($courses)) cli_error("Error: No valid courses resolved.");
-if (empty($cohorts)) cli_error("Error: No valid cohorts resolved.");
-
-$plugin = enrol_get_plugin('cohort');
-if (!$plugin) cli_error("Error: Cohort enrollment plugin not found.");
-
-foreach ($courses as $course) {
-    foreach ($cohorts as $cohort) {
-        $params = array(
-            'enrol' => 'cohort',
-            'courseid' => $course->id,
-            'customint1' => $cohort->id
-        );
-        if ($DB->record_exists('enrol', $params)) {
-            cli_writeln("Info: Cohort '{$cohort->name}' is already synced with course '{$course->shortname}'.");
-            continue;
-        }
-
-        $fields = array(
-            'customint1' => $cohort->id,
-            'roleid' => $role->id,
-            'status' => ENROL_INSTANCE_ENABLED
-        );
-        $result = $plugin->add_instance($course, $fields);
-        if ($result) {
-            cli_writeln("Success: Synced Cohort '{$cohort->name}' (idnumber: {$cohort->idnumber}) to Course '{$course->shortname}'.");
-        } else {
-            cli_writeln("Error: Failed to sync Cohort '{$cohort->name}' to Course '{$course->shortname}'.");
-        }
-    }
+if (empty($courseids)) {
+    cli_error('Error: No valid courses resolved.');
+}
+if (empty($cohortids)) {
+    cli_error('Error: No valid cohorts resolved.');
 }
 
-cli_writeln("Bulk sync completed.");
-exit(0);
+$logs = \tool_bulkcohortsync\helper::sync_cohorts_to_courses($courseids, $cohortids, (int) $role->id, false);
+$haserrors = false;
+foreach ($logs as $res) {
+    if ($res['type'] === 'error') {
+        $haserrors = true;
+    }
+    cli_writeln(ucfirst($res['type']) . ': ' . $res['message']);
+}
+
+cli_writeln('Bulk sync completed.');
+exit($haserrors ? 1 : 0);

@@ -1,0 +1,117 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_bulkcohortsync/bulk_resources
+
+    Template for the Bulk Course Materials upload page.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-action="autosubmit-category"
+
+    Context variables required for this template:
+    * cohortsyncurl - Cohort sync page URL
+    * resourcesurl - Bulk resources page URL
+    * iscohortsyncactive - Inactive tab boolean
+    * isresourcesactive - Active tab boolean
+    * haslogs - Whether logs exist
+    * logs - Execution log entries
+    * categories - List of course categories
+    * hasselectedcategory - Whether a category was selected
+    * hascourses - Whether courses exist in the category
+    * nocourses - Whether the category is empty
+    * formhtml - Rendered MoodleForm HTML
+
+    Example context (json):
+    {
+        "cohortsyncurl": "/admin/tool/bulkcohortsync/index.php",
+        "resourcesurl": "/admin/tool/bulkcohortsync/bulk_resources.php",
+        "iscohortsyncactive": false,
+        "isresourcesactive": true,
+        "haslogs": false,
+        "logs": [],
+        "categories": [
+            {"id": 1, "label": "Science", "selected": true}
+        ],
+        "hasselectedcategory": true,
+        "hascourses": false,
+        "nocourses": true,
+        "formhtml": ""
+    }
+}}
+<div class="tool-bulkcohortsync-container container-fluid mt-3">
+    {{> tool_bulkcohortsync/tabs }}
+
+    <div class="row">
+        <div class="col-12">
+            <h2>{{#str}}tab_resources, tool_bulkcohortsync{{/str}}</h2>
+            <p class="text-muted">{{#str}}resources_desc, tool_bulkcohortsync{{/str}}</p>
+        </div>
+    </div>
+
+    {{#haslogs}}
+    <div class="row">
+        <div class="col-12">
+            <div class="sync-card">
+                <h4 class="sync-title">{{#str}}executionlogs, tool_bulkcohortsync{{/str}}</h4>
+                <div class="log-container">
+                    {{#logs}}
+                        <div class="log-line log-{{type}}">
+                            [{{badge}}] {{message}}
+                        </div>
+                    {{/logs}}
+                </div>
+            </div>
+        </div>
+    </div>
+    {{/haslogs}}
+
+    <!-- Step 1: Select Category Form -->
+    <div class="sync-card">
+        <form method="get" action="{{resourcesurl}}" id="bulk-resources-category-form">
+            <div class="form-group mb-0 d-flex align-items-center flex-wrap gap-3">
+                <label for="select-catid" class="font-weight-bold mb-0 mr-3">{{#str}}selectcategory, tool_bulkcohortsync{{/str}}</label>
+                <select id="select-catid" name="catid" class="form-control w-auto" data-action="autosubmit-category">
+                    <option value="0">{{#str}}choosecategory, tool_bulkcohortsync{{/str}}</option>
+                    {{#categories}}
+                        <option value="{{id}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                    {{/categories}}
+                </select>
+                <noscript>
+                    <button type="submit" class="btn btn-primary btn-sm">{{#str}}submit{{/str}}</button>
+                </noscript>
+            </div>
+        </form>
+    </div>
+
+    <!-- Step 2: Display Courses in Selected Category with MoodleForm -->
+    {{#hasselectedcategory}}
+        {{#nocourses}}
+            <div class="alert alert-info">
+                {{#str}}nocoursesincat, tool_bulkcohortsync{{/str}}
+            </div>
+        {{/nocourses}}
+
+        {{#hascourses}}
+            <div class="sync-card">
+                {{{formhtml}}}
+            </div>
+        {{/hascourses}}
+    {{/hasselectedcategory}}
+</div>
